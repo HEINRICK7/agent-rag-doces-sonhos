@@ -152,16 +152,37 @@ PY
   fi
 fi
 
+check_public_health() {
+  local attempts="$1"
+  local attempt
+  local status
+
+  for ((attempt = 1; attempt <= attempts; attempt++)); do
+    status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+      --connect-timeout 3 --max-time 5 --noproxy '*' \
+      --resolve api.doces-sonhos.otimizanegocio.com:443:127.0.0.1 \
+      https://api.doces-sonhos.otimizanegocio.com/healthz || true)"
+    if [[ "$status" == "200" ]]; then
+      echo "Public health check passed on attempt $attempt/$attempts."
+      return 0
+    fi
+
+    echo "Public health check attempt $attempt/$attempts returned HTTP ${status:-000}."
+    sleep 1
+  done
+
+  return 1
+}
+
 public_ready=false
-for attempt in {1..15}; do
-  if curl --fail --silent --connect-timeout 3 --max-time 5 \
-    --resolve api.doces-sonhos.otimizanegocio.com:443:127.0.0.1 \
-    https://api.doces-sonhos.otimizanegocio.com/healthz >/dev/null; then
+if check_public_health 10; then
+  public_ready=true
+else
+  echo "Public route is still not ready; retrying one graceful Nginx reload."
+  if nginx -t && systemctl reload nginx && check_public_health 20; then
     public_ready=true
-    break
   fi
-  sleep 1
-done
+fi
 
 if [[ "$public_ready" != true ]]; then
   if [[ -n "$nginx_backup" ]]; then
