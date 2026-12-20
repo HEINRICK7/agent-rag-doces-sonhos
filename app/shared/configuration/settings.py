@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     catalog_mcp_max_source_categories: int = 1_000
     catalog_mcp_max_request_body_bytes: int = 1_048_576
     catalog_mcp_max_response_bytes: int = 131_072
-    catalog_mcp_request_timeout_seconds: float = 12.0
+    catalog_mcp_request_timeout_seconds: float = 45.0
     catalog_mcp_rate_limit_per_minute: int = 120
     catalog_mcp_max_concurrent_tools: int = 8
     log_level: str = "INFO"

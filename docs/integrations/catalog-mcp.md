@@ -27,6 +27,10 @@ locais como fallback. Essa escolha mantém preço e descrição vinculados a uma
 leitura atual da fonte e evita apresentar silenciosamente um preço antigo como
 atual. Se a API falhar, a ferramenta retorna um erro identificável.
 
+O prazo padrão de cada chamada MCP é 45 segundos. Ele cobre os até três
+timeouts de 10 segundos configurados para a API externa e os atrasos entre
+tentativas. Se esse prazo terminar, a ferramenta retorna `CATALOG_QUERY_TIMEOUT`.
+
 O adaptador reutiliza o `ProductApiClient`, o mapper e os casos de uso de
 normalização/construção do domínio. A aplicação depende da porta
 `CatalogReader`; a camada MCP não entra no domínio. Uma única instância aceita
