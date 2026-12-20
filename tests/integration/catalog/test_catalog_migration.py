@@ -35,9 +35,7 @@ class CatalogMigrationTestCase(unittest.TestCase):
     def test_incremental_evidence_upgrade_and_downgrade(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         base = importlib.import_module("migrations.versions.0003_create_catalog")
-        migration = importlib.import_module(
-            "migrations.versions.0004_incremental_sync_evidence"
-        )
+        migration = importlib.import_module("migrations.versions.0004_incremental_sync_evidence")
 
         with engine.begin() as connection:
             operations = Operations(MigrationContext.configure(connection))
@@ -45,9 +43,7 @@ class CatalogMigrationTestCase(unittest.TestCase):
                 base.upgrade()
             with patch.object(migration, "op", operations):
                 migration.upgrade()
-                columns = {
-                    column["name"] for column in inspect(connection).get_columns("products")
-                }
+                columns = {column["name"] for column in inspect(connection).get_columns("products")}
                 self.assertIn("source_fingerprint", columns)
                 self.assertIn("catalog_sync_changes", inspect(connection).get_table_names())
                 migration.downgrade()
@@ -64,9 +60,7 @@ class CatalogMigrationTestCase(unittest.TestCase):
     def test_image_storage_metadata_upgrade_and_downgrade(self) -> None:
         engine = create_engine("sqlite:///:memory:")
         base = importlib.import_module("migrations.versions.0003_create_catalog")
-        evidence = importlib.import_module(
-            "migrations.versions.0004_incremental_sync_evidence"
-        )
+        evidence = importlib.import_module("migrations.versions.0004_incremental_sync_evidence")
         migration = importlib.import_module(
             "migrations.versions.0005_product_image_storage_metadata"
         )
@@ -82,9 +76,7 @@ class CatalogMigrationTestCase(unittest.TestCase):
                 columns = {
                     column["name"] for column in inspect(connection).get_columns("product_images")
                 }
-                self.assertTrue(
-                    {"content_type", "size_bytes", "checksum_sha256"}.issubset(columns)
-                )
+                self.assertTrue({"content_type", "size_bytes", "checksum_sha256"}.issubset(columns))
                 migration.downgrade()
                 columns = {
                     column["name"] for column in inspect(connection).get_columns("product_images")

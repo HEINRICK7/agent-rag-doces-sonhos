@@ -202,11 +202,7 @@ def create_app(
         lifespan=mcp_lifespan,
         transport_security=TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
-            allowed_hosts=[
-                pattern
-                for host in allowed_hosts
-                for pattern in (host, f"{host}:*")
-            ],
+            allowed_hosts=[pattern for host in allowed_hosts for pattern in (host, f"{host}:*")],
             allowed_origins=list(allowed_origins),
         ),
     )
