@@ -52,6 +52,8 @@ if len(token) < 32 or any(character.isspace() for character in token):
 hosts = {item.strip() for item in values.get("CATALOG_MCP_ALLOWED_HOSTS", "").split(",")}
 if "api.doces-sonhos.otimizanegocio.com" not in hosts:
     raise SystemExit("CATALOG_MCP_ALLOWED_HOSTS must include the public MCP host.")
+if values.get("DOCS_ENABLED", "true").lower() != "false":
+    raise SystemExit("DOCS_ENABLED must be false in production.")
 if values.get("EXTERNAL_API_AUTH_MODE", "none") != "none":
     raise SystemExit("The catalog source is configured without authentication.")
 PY
