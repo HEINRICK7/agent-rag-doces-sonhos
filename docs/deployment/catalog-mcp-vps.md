@@ -8,10 +8,18 @@ GitHub Actions. Pull requests executam apenas o CI.
 ## Acesso do GitHub Actions
 
 O repositório precisa do secret `CATALOG_MCP_DEPLOY_SSH_KEY`, contendo a chave
-privada Ed25519 criada para o usuário restrito `catalog-mcp-deploy`. A chave
-pública é instalada no VPS com `deploy/vps/bootstrap-catalog-mcp-deploy.sh`.
-Essa conta aceita somente comandos de deploy e não tem acesso ao Docker nem a um
-shell interativo. `.github/deploy_known_hosts` fixa a chave pública SSH do host.
+privada Ed25519 criada para o usuário restrito `catalog-mcp-deploy`. Para evitar
+problemas de quebras de linha ao colar no GitHub, gere o valor recomendado com:
+
+```bash
+base64 -w0 /home/carlos-henrique/.ssh/catalog-mcp-deploy-ed25519
+```
+
+Copie a saída de uma linha inteira para o secret. O workflow também aceita a
+chave OpenSSH original em múltiplas linhas. A chave pública é instalada no VPS
+com `deploy/vps/bootstrap-catalog-mcp-deploy.sh`. Essa conta aceita somente
+comandos de deploy e não tem acesso ao Docker nem a um shell interativo.
+`.github/deploy_known_hosts` fixa a chave pública SSH do host.
 
 ## Ambiente de produção
 
