@@ -4,10 +4,9 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import secrets
 import tempfile
-
+from pathlib import Path
 
 ENV_PATH = Path("/etc/agent-rag-doces-sonhos/catalog-mcp.env")
 PUBLIC_HOST = "api.doces-sonhos.otimizanegocio.com"
