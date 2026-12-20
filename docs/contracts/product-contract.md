@@ -11,7 +11,7 @@ antes dos estágios de persistência e indexação.
 
 | Campo | Tipo interno | Regra confirmada |
 | --- | --- | --- |
-| `external_id` | string | vem de `id`, UUID estável na origem |
+| `external_id` | string | vem de `id`; ID externo opaco e estável, sem assumir UUID |
 | `name` | string | obrigatório e não vazio |
 | `description` | string opcional | preserva ausência como `None` |
 | `category_external_id` | string opcional | vem de `categoryId` |
@@ -69,7 +69,8 @@ uma política separada para detectar itens removidos.
 | `position` | — | a API atual fornece somente uma imagem, mantida como principal |
 
 `storage_key`, checksum e metadados de mídia pertencem ao processamento de
-imagem do pipeline, não ao mapper externo.
+imagem do pipeline, não ao mapper externo. A estratégia adotada é híbrida: a
+URL original sempre é preservada e uma cópia válida pode ser gravada no MinIO.
 
 O normalizador aceita somente URL absoluta HTTP(S), remove fragmentos, elimina
 duplicatas e garante que apenas a primeira imagem seja principal. Isso não
@@ -104,7 +105,7 @@ internos será responsabilidade do pipeline/repositório.
 - preço/opções comerciais normalizadas;
 - histórico sem exclusão física;
 - `last_synced_at` e hash de origem;
-- imagem externa, copiada ou híbrida conforme decisão;
+- imagem externa preservada e, quando possível, cópia híbrida no MinIO;
 - referências externas de categoria prontas para resolução interna.
 
 O domínio também possui `Category`, `ProductImage`, `ProductPriceOption`,
@@ -154,7 +155,7 @@ removida explicitamente.
 - [x] preço e precisão externa estão comprovados;
 - [ ] moeda padrão está decidida;
 - [x] disponibilidade possui mapeamento conservador;
-- [ ] estratégia de imagens está decidida;
+- [x] estratégia de imagens híbrida está decidida;
 - [x] payloads desconhecidos possuem política explícita;
 - [x] mapper está coberto por exemplos, ausências e payload inválido;
 - [ ] contrato foi exercitado contra a API em execução.

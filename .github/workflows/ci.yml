@@ -1,9 +1,13 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   quality:
@@ -19,3 +23,43 @@ jobs:
       - run: mypy app
       - run: python -m unittest discover -s tests -p "test_*.py"
       - run: python scripts/check_architecture.py
+
+  deploy-catalog-mcp:
+    name: Deploy catalog MCP to VPS
+    needs: quality
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: catalog-mcp-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure restricted SSH access
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.CATALOG_MCP_DEPLOY_SSH_KEY }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::error::Configure the CATALOG_MCP_DEPLOY_SSH_KEY repository secret."
+            exit 1
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/catalog-mcp"
+          chmod 600 "$HOME/.ssh/catalog-mcp"
+          install -m 600 .github/deploy_known_hosts "$HOME/.ssh/known_hosts"
+
+      - name: Deploy the tested main commit
+        env:
+          DEPLOY_HOST: api.doces-sonhos.otimizanegocio.com
+          DEPLOY_USER: catalog-mcp-deploy
+          DEPLOY_SHA: ${{ github.sha }}
+        run: >-
+          ssh -i "$HOME/.ssh/catalog-mcp"
+          -o IdentitiesOnly=yes
+          -o BatchMode=yes
+          -o StrictHostKeyChecking=yes
+          "$DEPLOY_USER@$DEPLOY_HOST"
+          "deploy $DEPLOY_SHA"

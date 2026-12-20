@@ -56,6 +56,9 @@ services:
       MINIO_ACCESS_KEY: "${MINIO_ACCESS_KEY:-minio}"
       MINIO_SECRET_KEY: "${MINIO_SECRET_KEY:-minio-secret}"
       MINIO_BUCKET: "${MINIO_BUCKET:-products}"
+      IMAGE_DOWNLOAD_TIMEOUT_SECONDS: "${IMAGE_DOWNLOAD_TIMEOUT_SECONDS:-10}"
+      IMAGE_MAX_BYTES: "${IMAGE_MAX_BYTES:-10000000}"
+      IMAGE_ALLOWED_CONTENT_TYPES: "${IMAGE_ALLOWED_CONTENT_TYPES:-image/gif,image/jpeg,image/png,image/webp}"
     entrypoint:
       - /bin/sh
       - -c
@@ -112,6 +115,50 @@ services:
       minio:
         condition: service_healthy
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  catalog-mcp:
+    build: .
+    environment:
+      APP_ENV: "${APP_ENV:-production}"
+      APP_DEBUG: "false"
+      EXTERNAL_API_BASE_URL: "${EXTERNAL_API_DOCKER_BASE_URL:-http://host.docker.internal:3002}"
+      EXTERNAL_API_PRODUCTS_PATH: "${EXTERNAL_API_PRODUCTS_PATH:-/products}"
+      EXTERNAL_API_AUTH_MODE: "${EXTERNAL_API_AUTH_MODE:-none}"
+      EXTERNAL_API_TOKEN: "${EXTERNAL_API_TOKEN:-}"
+      EXTERNAL_API_API_KEY_HEADER: "${EXTERNAL_API_API_KEY_HEADER:-X-API-Key}"
+      EXTERNAL_API_TIMEOUT_SECONDS: "${EXTERNAL_API_TIMEOUT_SECONDS:-10}"
+      EXTERNAL_API_RETRY_ATTEMPTS: "${EXTERNAL_API_RETRY_ATTEMPTS:-3}"
+      EXTERNAL_API_RETRY_BACKOFF_SECONDS: "${EXTERNAL_API_RETRY_BACKOFF_SECONDS:-0.25}"
+      EXTERNAL_API_MAX_RETRY_DELAY: "${EXTERNAL_API_MAX_RETRY_DELAY:-5}"
+      EXTERNAL_API_PAGINATION_MODE: "${EXTERNAL_API_PAGINATION_MODE:-none}"
+      EXTERNAL_API_MAX_RESPONSE_BYTES: "${EXTERNAL_API_MAX_RESPONSE_BYTES:-5000000}"
+      CATALOG_MCP_BEARER_TOKEN: "${CATALOG_MCP_BEARER_TOKEN:?Set a service token in .env}"
+      CATALOG_MCP_IMAGE_SITE_BASE_URL: "${CATALOG_MCP_IMAGE_SITE_BASE_URL:-https://doces-sonhos.otimizanegocio.com}"
+      CATALOG_MCP_ALLOWED_HOSTS: "${CATALOG_MCP_ALLOWED_HOSTS:-localhost,127.0.0.1}"
+      CATALOG_MCP_ALLOWED_ORIGINS: "${CATALOG_MCP_ALLOWED_ORIGINS:-}"
+      CATALOG_MCP_DEFAULT_LIMIT: "${CATALOG_MCP_DEFAULT_LIMIT:-10}"
+      CATALOG_MCP_MAX_LIMIT: "${CATALOG_MCP_MAX_LIMIT:-50}"
+      CATALOG_MCP_CATEGORIES_DEFAULT_LIMIT: "${CATALOG_MCP_CATEGORIES_DEFAULT_LIMIT:-100}"
+      CATALOG_MCP_CATEGORIES_MAX_LIMIT: "${CATALOG_MCP_CATEGORIES_MAX_LIMIT:-200}"
+      CATALOG_MCP_MAX_SOURCE_PRODUCTS: "${CATALOG_MCP_MAX_SOURCE_PRODUCTS:-5000}"
+      CATALOG_MCP_MAX_SOURCE_CATEGORIES: "${CATALOG_MCP_MAX_SOURCE_CATEGORIES:-1000}"
+      CATALOG_MCP_MAX_REQUEST_BODY_BYTES: "${CATALOG_MCP_MAX_REQUEST_BODY_BYTES:-1048576}"
+      CATALOG_MCP_MAX_RESPONSE_BYTES: "${CATALOG_MCP_MAX_RESPONSE_BYTES:-131072}"
+      CATALOG_MCP_REQUEST_TIMEOUT_SECONDS: "${CATALOG_MCP_REQUEST_TIMEOUT_SECONDS:-12}"
+      CATALOG_MCP_RATE_LIMIT_PER_MINUTE: "${CATALOG_MCP_RATE_LIMIT_PER_MINUTE:-120}"
+      CATALOG_MCP_MAX_CONCURRENT_TOOLS: "${CATALOG_MCP_MAX_CONCURRENT_TOOLS:-8}"
+      LOG_LEVEL: INFO
+    ports:
+      - "127.0.0.1:${CATALOG_MCP_PORT:-8001}:8001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      ["uvicorn", "app.catalog.entrypoints.mcp.server:app", "--host", "0.0.0.0", "--port", "8001"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
 volumes:
   postgres_data:

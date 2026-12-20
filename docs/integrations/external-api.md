@@ -1,12 +1,16 @@
 # API externa de produtos
 
-Status: **contrato confirmado no código-fonte; validação ao vivo pendente**.
+Status: **contrato do código-fonte confirmado; API real consultada em
+19/12/2026**.
 
 O contrato foi conferido em 24 de julho de 2026 no repositório local
 `../doces-sonhos-api`, por meio dos controllers, services, DTOs, schema Prisma e
-referência Swagger. A API não estava disponível durante a primeira conferência,
-portanto os fatos abaixo descrevem a implementação verificada, não uma captura
-de ambiente.
+referência Swagger. Na consulta ao ambiente publicado em 19/12/2026,
+`GET /products`, `GET /categories` e `GET /products/{id}` responderam com HTTP
+200. A busca `search=bolo de milho` retornou dois produtos. Os IDs publicados
+foram strings que não são UUIDs, divergindo do formato esperado na primeira
+inspeção do código local; o servidor MCP trata IDs externos como strings
+opacas.
 
 ## Acesso
 
@@ -43,12 +47,12 @@ na versão verificada.
 
 | Campo | Tipo | Regra |
 | --- | --- | --- |
-| `id` | UUID em string | identificador externo estável |
+| `id` | string | identificador externo estável; não assuma UUID |
 | `name` | string | obrigatório |
 | `description` | string ou `null` | opcional |
 | `image` | string ou `null` | imagem única opcional |
-| `categoryId` | UUID em string ou `null` | categoria opcional |
-| `subcategoryId` | UUID em string ou `null` | subcategoria opcional |
+| `categoryId` | string ou `null` | categoria opcional |
+| `subcategoryId` | string ou `null` | subcategoria opcional |
 | `isActive` | boolean | a listagem retorna somente ativos |
 | `priceOptions` | lista | ao menos uma opção comercial |
 | `createdAt` | datetime | disponível na origem |

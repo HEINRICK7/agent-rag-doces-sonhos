@@ -15,5 +15,5 @@ COPY . .
 RUN chown -R app:app /app
 USER app
 
-EXPOSE 8000
+EXPOSE 8000 8001
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

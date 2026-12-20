@@ -6,7 +6,7 @@ MYPY ?= $(VENV_BIN)/mypy
 COVERAGE ?= $(VENV_BIN)/coverage
 UVICORN ?= $(VENV_BIN)/uvicorn
 
-.PHONY: install test test-infrastructure lint format typecheck architecture coverage check run compose-up compose-down migrate
+.PHONY: install test test-infrastructure lint format typecheck architecture coverage check run run-mcp compose-up compose-down migrate
 
 install:
 	$(PIP) install -r requirements-dev.txt
@@ -37,6 +37,9 @@ check: lint typecheck architecture test
 
 run:
 	$(UVICORN) app.main:app --reload
+
+run-mcp:
+	$(UVICORN) app.catalog.entrypoints.mcp.server:app --host 127.0.0.1 --port 8001
 
 compose-up:
 	docker-compose up --build

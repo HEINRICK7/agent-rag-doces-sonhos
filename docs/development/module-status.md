@@ -30,5 +30,10 @@ pelo Deep Map.
   classifica produtos como `created`, `updated` ou `unchanged`, evita trabalho
   repetido e persiste a evidência de cada mudança. Remoções automáticas seguem
   pendentes enquanto a API não fornecer tombstones ou uma listagem completa.
-- A validação contra a API em execução continua pendente; moeda, política de
-  remoção e permanência das imagens ainda exigem decisão.
+- O Módulo 10 implementa estratégia híbrida de imagens: URL externa preservada,
+  download limitado e validado, hash SHA-256, chave determinística, deduplicação,
+  metadados persistidos e fallback sem invalidar o produto.
+- O Módulo 11 gera `ProductDocument` determinístico com template canônico,
+  metadados filtráveis, versão e hash de conteúdo, pronto para embeddings.
+- A validação contra a API em execução continua pendente; moeda e política de
+  remoção ainda exigem decisão.

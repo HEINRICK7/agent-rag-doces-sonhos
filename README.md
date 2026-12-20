@@ -48,8 +48,20 @@ e disponibilidade explícita. `SqlAlchemyProductRepository` executa upsert
 transacional por ID externo; execuções e rejeições também ficam no PostgreSQL.
 O domínio protege nome, descrição e categoria contra sobrescritas externas
 quando configurado. A chamada ao serviço real e decisões de moeda, remoção e
-armazenamento de imagem ainda são gates explícitos. Veja
-`docs/integrations/external-api.md`.
+armazenamento de imagem agora usa estratégia híbrida: a URL externa é preservada
+e imagens válidas são copiadas de forma deduplicada para o MinIO, com fallback
+para a origem quando a mídia falha. Moeda e política de remoção continuam como
+gates explícitos. Veja `docs/integrations/external-api.md`.
+
+## MCP remoto do catálogo
+
+O serviço separado `catalog-mcp` expõe as ferramentas de leitura
+`listar_categorias`, `buscar_produtos` e `detalhes_produto` por Streamable HTTP
+em `/mcp`. Ele lê diretamente a API de catálogo configurada, usa token Bearer e
+não executa operações de escrita. A API real e a conexão com o Otimiza CRM
+continuam pendentes de validação autorizada. Consulte
+[`docs/integrations/catalog-mcp.md`](docs/integrations/catalog-mcp.md) para
+configuração, execução, publicação segura e cadastro no CRM.
 
 ## Qualidade
 
