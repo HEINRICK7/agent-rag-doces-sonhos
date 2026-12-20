@@ -121,6 +121,7 @@ services:
     environment:
       APP_ENV: "${APP_ENV:-production}"
       APP_DEBUG: "false"
+      DOCS_ENABLED: "${DOCS_ENABLED:-false}"
       EXTERNAL_API_BASE_URL: "${EXTERNAL_API_DOCKER_BASE_URL:-http://host.docker.internal:3002}"
       EXTERNAL_API_PRODUCTS_PATH: "${EXTERNAL_API_PRODUCTS_PATH:-/products}"
       EXTERNAL_API_AUTH_MODE: "${EXTERNAL_API_AUTH_MODE:-none}"
