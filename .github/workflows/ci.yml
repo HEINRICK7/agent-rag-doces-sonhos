@@ -47,8 +47,17 @@ jobs:
             exit 1
           fi
           install -m 700 -d "$HOME/.ssh"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/catalog-mcp"
+          if [[ "$DEPLOY_SSH_KEY" == *"-----BEGIN OPENSSH PRIVATE KEY-----"* ]]; then
+            printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/catalog-mcp"
+          elif ! printf '%s' "$DEPLOY_SSH_KEY" | base64 --decode > "$HOME/.ssh/catalog-mcp"; then
+            echo "::error::The deployment secret must be an OpenSSH private key or its Base64 encoding."
+            exit 1
+          fi
           chmod 600 "$HOME/.ssh/catalog-mcp"
+          if ! ssh-keygen -y -f "$HOME/.ssh/catalog-mcp" >/dev/null 2>&1; then
+            echo "::error::The deployment secret is not a valid, unencrypted OpenSSH private key."
+            exit 1
+          fi
           install -m 600 .github/deploy_known_hosts "$HOME/.ssh/known_hosts"
 
       - name: Deploy the tested main commit
