@@ -152,13 +152,23 @@ PY
   fi
 fi
 
-curl --fail --silent --show-error --resolve api.doces-sonhos.otimizanegocio.com:443:127.0.0.1 \
-  https://api.doces-sonhos.otimizanegocio.com/healthz >/dev/null || {
-    if [[ -n "$nginx_backup" ]]; then
-      cp -p "$nginx_backup" "$nginx_file"
-      nginx -t && systemctl reload nginx || true
-    fi
-    echo "Public health check failed; the previous Nginx route was restored when available." >&2
-    exit 1
-  }
+public_ready=false
+for attempt in {1..15}; do
+  if curl --fail --silent --connect-timeout 3 --max-time 5 \
+    --resolve api.doces-sonhos.otimizanegocio.com:443:127.0.0.1 \
+    https://api.doces-sonhos.otimizanegocio.com/healthz >/dev/null; then
+    public_ready=true
+    break
+  fi
+  sleep 1
+done
+
+if [[ "$public_ready" != true ]]; then
+  if [[ -n "$nginx_backup" ]]; then
+    cp -p "$nginx_backup" "$nginx_file"
+    nginx -t && systemctl reload nginx || true
+  fi
+  echo "Public health check failed; the previous Nginx route was restored when available." >&2
+  exit 1
+fi
 echo "Deployed catalog-mcp commit $sha and verified the public health endpoint."
