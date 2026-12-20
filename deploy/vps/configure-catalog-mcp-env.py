@@ -13,7 +13,7 @@ PUBLIC_HOST = "api.doces-sonhos.otimizanegocio.com"
 CONFIG = {
     "APP_ENV": "production",
     "DOCS_ENABLED": "false",
-    "EXTERNAL_API_DOCKER_BASE_URL": "http://host.docker.internal:4000",
+    "EXTERNAL_API_DOCKER_BASE_URL": f"https://{PUBLIC_HOST}",
     "EXTERNAL_API_AUTH_MODE": "none",
     "EXTERNAL_API_PAGINATION_MODE": "none",
     "CATALOG_MCP_IMAGE_SITE_BASE_URL": "https://doces-sonhos.otimizanegocio.com",
@@ -76,7 +76,7 @@ def main() -> None:
     print(
         "Production environment ready; "
         f"token_generated={str(generated).lower()} token_length={len(token)} "
-        f"allowed_host={PUBLIC_HOST} source_api_port=4000"
+        f"allowed_host={PUBLIC_HOST} source_api=https"
     )
 
 

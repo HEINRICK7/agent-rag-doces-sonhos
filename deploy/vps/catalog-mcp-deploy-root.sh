@@ -63,6 +63,9 @@ if values.get("EXTERNAL_API_AUTH_MODE", "none") != "none":
     raise SystemExit("The catalog source is configured without authentication.")
 PY
 
+# Refresh the managed production settings while preserving the existing token.
+python3 "$repo/deploy/vps/configure-catalog-mcp-env.py"
+
 services="$("${compose[@]}" config --services)"
 if ! grep -Fxq "catalog-mcp" <<<"$services"; then
   echo "The checked-out main commit does not define the catalog-mcp service." >&2
@@ -82,6 +85,8 @@ if [[ "$ready" != true ]]; then
   echo "catalog-mcp did not pass its local health check; the public Nginx route was not changed." >&2
   exit 1
 fi
+
+"${compose[@]}" exec -T catalog-mcp python scripts/check_catalog_source.py
 
 nginx_file="$(readlink -f "$nginx_link")"
 if [[ ! -f "$nginx_file" ]]; then

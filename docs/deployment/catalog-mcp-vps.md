@@ -27,8 +27,14 @@ O VPS mantém os segredos fora do repositório em
 `/etc/agent-rag-doces-sonhos/catalog-mcp.env`, com modo `0600`. O arquivo deve
 conter `CATALOG_MCP_BEARER_TOKEN` com pelo menos 32 caracteres e as configurações
 de `deploy/vps/catalog-mcp.env.example`. A origem de catálogo atual não exige
-autenticação; o deploy usa `http://host.docker.internal:4000` pela rede local do
-VPS.
+autenticação; o deploy usa a rota pública HTTPS da API em
+`https://api.doces-sonhos.otimizanegocio.com`. Isso mantém o MCP na mesma
+origem de catálogo que o site e evita dependência de resolução de host entre
+contêineres e a rede do VPS.
+
+Depois de iniciar o contêiner, o deploy consulta categorias e produtos pela
+origem configurada antes de atualizar a rota pública do MCP. O deploy falha se
+essa leitura não funcionar.
 
 O deploy usa um diretório separado em `/opt/agent-rag-doces-sonhos`, inicia
 somente `catalog-mcp` e mantém a porta 8001 restrita a `127.0.0.1`. Após o
