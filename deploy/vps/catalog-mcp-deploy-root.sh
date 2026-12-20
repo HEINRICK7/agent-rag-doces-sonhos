@@ -13,22 +13,27 @@ env_file="/etc/agent-rag-doces-sonhos/catalog-mcp.env"
 nginx_link="/etc/nginx/sites-enabled/api.doces-sonhos.otimizanegocio.com.conf"
 compose=(docker compose --project-name agent-rag-doces-sonhos --env-file "$env_file" -f "$repo/compose.yml")
 
-install -d -o root -g root -m 0755 "$repo"
-if [[ ! -d "$repo/.git" ]]; then
-  if [[ -n "$(find "$repo" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
-    echo "Deployment directory exists and is not an empty Git checkout." >&2
+if [[ "${CATALOG_MCP_DEPLOY_SOURCE_SHA:-}" != "$sha" ]]; then
+  install -d -o root -g root -m 0755 "$repo"
+  if [[ ! -d "$repo/.git" ]]; then
+    if [[ -n "$(find "$repo" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+      echo "Deployment directory exists and is not an empty Git checkout." >&2
+      exit 1
+    fi
+    git clone --no-checkout "$repo_url" "$repo"
+  fi
+
+  git -C "$repo" fetch --no-tags --depth=1 origin main
+  main_sha="$(git -C "$repo" rev-parse FETCH_HEAD)"
+  if [[ "$main_sha" != "$sha" ]]; then
+    echo "Requested commit is not the current main commit; refusing stale deployment." >&2
     exit 1
   fi
-  git clone --no-checkout "$repo_url" "$repo"
-fi
+  git -C "$repo" checkout --force --detach "$sha"
 
-git -C "$repo" fetch --no-tags --depth=1 origin main
-main_sha="$(git -C "$repo" rev-parse FETCH_HEAD)"
-if [[ "$main_sha" != "$sha" ]]; then
-  echo "Requested commit is not the current main commit; refusing stale deployment." >&2
-  exit 1
+  echo "Running deployment source from main commit $sha."
+  CATALOG_MCP_DEPLOY_SOURCE_SHA="$sha" exec "$repo/deploy/vps/catalog-mcp-deploy-root.sh" "$sha"
 fi
-git -C "$repo" checkout --force --detach "$sha"
 
 if [[ ! -f "$env_file" ]]; then
   echo "Missing production environment file: $env_file" >&2
