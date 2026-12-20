@@ -91,6 +91,7 @@ class ProductApiClientTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([page.items[0]["id"] for page in pages], ["cake-1", "cake-2"])
         self.assertEqual(requests[0].headers["Authorization"], "Bearer secret")
         self.assertEqual(requests[0].headers["X-Correlation-ID"], "corr-123")
+        self.assertEqual(requests[0].headers["Accept-Encoding"], "identity")
         self.assertEqual(requests[0].url.params["limit"], "100")
 
     async def test_consumes_confirmed_direct_list_with_product_filters(self) -> None:
@@ -312,3 +313,65 @@ class ProductApiClientTestCase(unittest.IsolatedAsyncioTestCase):
                 await client.fetch_page(ProductPageRequest())
             with self.assertRaises(InvalidProductSourcePayloadError):
                 await client.fetch_page(ProductPageRequest())
+
+    async def test_rejects_source_responses_above_the_configured_byte_limit(self) -> None:
+        class OversizedBody(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'{"items":[]}'
+                yield b" " * 1_025
+
+            async def aclose(self) -> None:
+                return None
+
+        def handler(_: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, stream=OversizedBody())
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+            client = ProductApiClient(
+                settings(external_api_max_response_bytes=1_024),
+                http_client,
+            )
+            with self.assertRaises(InvalidProductSourcePayloadError):
+                await client.fetch_page(ProductPageRequest())
+
+    async def test_rejects_compressed_source_responses_before_decoding(self) -> None:
+        class CompressedBody(httpx.AsyncByteStream):
+            async def __aiter__(self):
+                yield b"compressed-content"
+
+            async def aclose(self) -> None:
+                return None
+
+        def handler(_: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                200,
+                headers={"Content-Encoding": "gzip"},
+                stream=CompressedBody(),
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+            client = ProductApiClient(settings(), http_client)
+            with self.assertRaises(InvalidProductSourcePayloadError):
+                await client.fetch_page(ProductPageRequest())
+
+    async def test_can_reject_redirects_for_restricted_read_paths(self) -> None:
+        requested_urls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            requested_urls.append(str(request.url))
+            return httpx.Response(
+                302,
+                headers={"Location": "http://127.0.0.1:9000/private"},
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http_client:
+            client = ProductApiClient(
+                settings(),
+                http_client,
+                follow_redirects=False,
+            )
+            with self.assertRaises(ProductSourceResponseError) as error:
+                await client.fetch_page(ProductPageRequest())
+
+        self.assertEqual(error.exception.status_code, 302)
+        self.assertEqual(len(requested_urls), 1)

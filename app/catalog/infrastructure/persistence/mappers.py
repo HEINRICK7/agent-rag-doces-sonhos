@@ -59,6 +59,9 @@ def update_product_model(model: ProductModel, product: Product) -> None:
             position=image.position,
             source_url=image.source_url,
             storage_key=image.storage_key,
+            content_type=image.content_type,
+            size_bytes=image.size_bytes,
+            checksum_sha256=image.checksum_sha256,
             is_primary=image.is_primary,
         )
         for image in product.images
@@ -92,6 +95,9 @@ def product_to_domain(model: ProductModel) -> Product:
                 position=image.position,
                 is_primary=image.is_primary,
                 storage_key=image.storage_key,
+                content_type=image.content_type,
+                size_bytes=image.size_bytes,
+                checksum_sha256=image.checksum_sha256,
             )
             for image in model.images
         ),

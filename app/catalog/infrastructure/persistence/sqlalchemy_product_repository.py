@@ -50,6 +50,14 @@ class SqlAlchemyProductRepository(ProductRepository):
                 previous_fingerprint = model.source_fingerprint
                 if previous_fingerprint == incoming_fingerprint:
                     current = product_to_domain(model)
+                    if any(
+                        image.storage_key is not None
+                        or image.content_type is not None
+                        or image.checksum_sha256 is not None
+                        for image in product.images
+                    ):
+                        update_product_model(model, product)
+                        current = product_to_domain(model)
                     current.last_synced_at = product.last_synced_at
                     model.last_synced_at = product.last_synced_at
                     await session.flush()

@@ -40,12 +40,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app_settings = settings or get_settings()
     configure_logging(app_settings.log_level)
-    container, engine, infrastructure_health, product_source = build_container(app_settings)
+    container, engine, infrastructure_health, product_source, image_storage = build_container(
+        app_settings
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         await product_source.close()
+        await image_storage.close()
         await infrastructure_health.close()
         await engine.dispose()
 

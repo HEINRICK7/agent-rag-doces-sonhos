@@ -40,6 +40,38 @@ class SettingsTestCase(unittest.TestCase):
         with self.assertRaises(PydanticValidationError):
             Settings(_env_file=None, external_api_page_size=0)
 
+    def test_validates_catalog_mcp_secret_host_and_operational_limits(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            catalog_mcp_bearer_token="a-valid-random-service-token-with-32-chars",
+            catalog_mcp_allowed_hosts="mcp.example.test",
+            catalog_mcp_image_site_base_url="https://site.example.test",
+            catalog_mcp_max_limit=25,
+            catalog_mcp_default_limit=10,
+        )
+
+        self.assertEqual(settings.catalog_mcp_allowed_hosts, "mcp.example.test")
+        self.assertEqual(settings.catalog_mcp_image_site_base_url, "https://site.example.test")
+        self.assertEqual(settings.catalog_mcp_max_limit, 25)
+        with self.assertRaises(PydanticValidationError):
+            Settings(_env_file=None, catalog_mcp_bearer_token="short")
+        with self.assertRaises(PydanticValidationError):
+            Settings(
+                _env_file=None,
+                catalog_mcp_bearer_token="valid-token-with-spaces-is-not-safe 1234",
+            )
+        with self.assertRaises(PydanticValidationError):
+            Settings(_env_file=None, catalog_mcp_default_limit=51)
+        with self.assertRaises(PydanticValidationError):
+            Settings(_env_file=None, catalog_mcp_max_concurrent_tools=129)
+        with self.assertRaises(PydanticValidationError):
+            Settings(_env_file=None, catalog_mcp_allowed_origins="https://example.test/path")
+        with self.assertRaises(PydanticValidationError):
+            Settings(
+                _env_file=None,
+                catalog_mcp_image_site_base_url="https://site.example.test/path",
+            )
+
     def test_rejects_debug_and_docs_in_production(self) -> None:
         with self.assertRaises(PydanticValidationError):
             Settings(_env_file=None, app_env="production", app_debug=True)

@@ -308,39 +308,51 @@ Uma execução repetida retorna `unchanged` sem substituir o agregado nem aciona
 os estágios downstream. Remoções ficam explicitamente pendentes até existir
 uma garantia de completude na API externa.
 
-## MÓDULO 10 — Imagens e MinIO [ ]
+## MÓDULO 10 — Imagens e MinIO [x]
 
 ### Tarefas
 
-- [?] Escolher cópia, URL externa ou estratégia híbrida.
-- [ ] Criar contrato `ImageStorage` e implementação MinIO.
-- [ ] Baixar com timeout e validar content type e tamanho.
-- [ ] Calcular hash, evitar duplicidade e criar nome seguro.
-- [ ] Persistir metadados e definir imagem principal.
-- [ ] Criar fallback e testes.
+- [x] Escolher estratégia híbrida: preservar URL externa e copiar para MinIO
+      quando a mídia for válida.
+- [x] Criar contrato `ImageStorage` e implementação MinIO.
+- [x] Baixar com timeout e validar content type e tamanho.
+- [x] Calcular hash, evitar duplicidade e criar nome seguro.
+- [x] Persistir metadados e manter a imagem principal do contrato externo.
+- [x] Criar fallback e testes.
 
 ### Gate
 
-- [ ] Upload funciona.
-- [ ] Imagem inválida é rejeitada.
-- [ ] Duplicidade é controlada.
-- [ ] Produto recupera imagens.
+- [x] Upload funciona através do adapter MinIO e sua porta substituível.
+- [x] Imagem inválida é rejeitada pelo storage sem invalidar o produto.
+- [x] Duplicidade é controlada por chave determinística baseada em SHA-256.
+- [x] Produto recupera URL, chave, checksum, content type e tamanho.
 
-## MÓDULO 11 — Documentos de produto [ ]
+O pipeline mantém `source_url` mesmo após a cópia. Se o download, a validação
+ou o upload falhar, o produto continua disponível pela URL externa e a falha é
+registrada no log com correlation ID. Chave, checksum e metadados do objeto são
+locais e não participam da fingerprint do snapshot externo, evitando download
+repetido em sincronizações idempotentes.
+
+## MÓDULO 11 — Documentos de produto [x]
 
 ### Tarefas
 
-- [ ] Criar `ProductDocument` e template canônico.
-- [ ] Incluir metadados filtráveis.
-- [ ] Versionar documento e calcular hash.
-- [ ] Impedir documento vazio.
-- [ ] Testar geração e mudanças relevantes.
+- [x] Criar `ProductDocument` e template canônico.
+- [x] Incluir metadados filtráveis.
+- [x] Versionar documento e calcular hash.
+- [x] Impedir documento vazio.
+- [x] Testar geração e mudanças relevantes.
 
 ### Gate
 
-- [ ] Documento é consistente.
-- [ ] Metadados são filtráveis.
-- [ ] Mudança relevante altera o hash.
+- [x] Documento é consistente.
+- [x] Metadados são filtráveis.
+- [x] Mudança relevante altera o hash.
+
+`BuildProductDocumentUseCase` gera texto determinístico em português a partir
+do agregado de catálogo. O documento não incorpora chave de storage nem dados
+inventados; moeda ausente continua explícita. A persistência do documento e a
+geração do embedding ficam nos módulos seguintes.
 
 ## MÓDULO 12 — Embeddings [ ]
 
@@ -423,6 +435,27 @@ uma garantia de completude na API externa.
 - [ ] Schemas e testes existem.
 - [ ] Dados não são inventados.
 - [ ] Indisponibilidade é explícita.
+
+## MÓDULO 16A — Servidor MCP externo do catálogo [~]
+
+### Escopo entregue
+
+- [x] Serviço MCP separado por Streamable HTTP no endpoint `/mcp`.
+- [x] Ferramentas somente leitura para categorias, busca e detalhes.
+- [x] Consultas diretas pela API existente, sem fallback local silencioso.
+- [x] Token Bearer, validação de Host/Origin, rate limit e limites de payload.
+- [x] Telemetria estruturada, erros identificáveis e liveness check.
+- [x] Testes de casos de uso, segurança, adaptador e cliente MCP oficial.
+- [x] Guia de execução local, Compose, HTTPS e cadastro no Otimiza CRM.
+- [ ] Validar resposta da API em execução e confirmar as políticas do ambiente.
+- [ ] Cadastrar o servidor no Otimiza CRM e validar uma conversa de teste.
+
+### Gate
+
+- [x] Descoberta MCP e chamadas das três ferramentas passam localmente.
+- [x] Preço, estoque desconhecido, alergênicos não informados e IDs externos têm semântica explícita.
+- [ ] Endpoint HTTPS acessível e protegido em ambiente de publicação.
+- [ ] Chamada e auditoria `mcp.tool_called` verificadas no CRM.
 
 ## MÓDULO 17 — Redis e memória [ ]
 

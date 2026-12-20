@@ -4,6 +4,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from app.catalog.application.ports.image_storage import StoredImage
 from app.catalog.application.usecases.build_product_from_import import (
     BuildProductFromImportUseCase,
 )
@@ -32,9 +33,28 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from tests.fixtures.fake_product_source import FakeProductSource
 
 
+class FakeImageStorage:
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def store(self, product_id, image, correlation_id) -> StoredImage:
+        del product_id, image, correlation_id
+        self.calls += 1
+        return StoredImage(
+            storage_key="products/1/image.png",
+            content_type="image/png",
+            size_bytes=12,
+            checksum_sha256="a" * 64,
+        )
+
+    async def close(self) -> None:
+        pass
+
+
 class DurableCatalogPipelineTestCase(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self) -> None:
         self.engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        self.now = datetime(2026, 7, 26, 16, 0, tzinfo=UTC)
         async with self.engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
         self.session_factory = create_session_factory(self.engine)
@@ -107,3 +127,46 @@ class DurableCatalogPipelineTestCase(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.updated_count, 0)
         self.assertEqual(result.unchanged_count, 0)
         self.assertEqual(len(result.changes), 1)
+
+    async def test_changed_product_copies_image_and_persists_storage_metadata(self) -> None:
+        image_storage = FakeImageStorage()
+        processor = ProductPipelineProcessor(
+            NormalizeProductUseCase(),
+            BuildProductFromImportUseCase(
+                clock=lambda: self.now,
+                id_factory=lambda: UUID("00000000-0000-0000-0000-000000000002"),
+            ),
+            SqlAlchemyProductRepository(self.session_factory),
+            image_storage,
+        )
+
+        result = await processor.process(
+            {
+                "id": "external-product-image",
+                "name": "Bolo com imagem",
+                "description": "Descrição",
+                "image": "https://cdn.example.com/product.png",
+                "isActive": True,
+                "priceOptions": [
+                    {
+                        "id": "price-1",
+                        "label": "1 unidade",
+                        "quantity": 1,
+                        "unit": "UN",
+                        "price": 10,
+                        "isDefault": True,
+                    }
+                ],
+            },
+            "corr-image",
+        )
+
+        stored = await SqlAlchemyProductRepository(self.session_factory).get_by_external_id(
+            "external-product-image"
+        )
+        self.assertEqual(result.change.value, "created")
+        self.assertEqual(image_storage.calls, 1)
+        self.assertIsNotNone(stored)
+        assert stored is not None
+        self.assertEqual(stored.images[0].storage_key, "products/1/image.png")
+        self.assertEqual(stored.images[0].checksum_sha256, "a" * 64)

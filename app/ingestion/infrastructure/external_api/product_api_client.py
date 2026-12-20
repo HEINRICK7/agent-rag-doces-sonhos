@@ -36,11 +36,13 @@ class ProductApiClient(ProductSource):
         settings: Settings,
         http_client: httpx.AsyncClient | None = None,
         sleeper: Sleep = asyncio.sleep,
+        follow_redirects: bool = True,
     ) -> None:
         self._settings = settings
         self._client = http_client or httpx.AsyncClient()
         self._owns_client = http_client is None
         self._sleep = sleeper
+        self._follow_redirects = follow_redirects
 
     async def close(self) -> None:
         if self._owns_client:
@@ -158,13 +160,20 @@ class ProductApiClient(ProductSource):
 
         for attempt in range(self._settings.external_api_retry_attempts):
             try:
-                response = await self._client.get(
+                async with self._client.stream(
+                    "GET",
                     url,
                     headers=headers,
                     params=params,
                     timeout=self._settings.external_api_timeout_seconds,
-                    follow_redirects=True,
-                )
+                    follow_redirects=self._follow_redirects,
+                ) as streamed_response:
+                    if streamed_response.status_code in RETRYABLE_STATUS_CODES:
+                        retry_status = streamed_response.status_code
+                        retry_delay = self._retry_delay(attempt, streamed_response)
+                    else:
+                        response = await self._read_bounded_response(streamed_response)
+                        return self._validate_status(response)
             except httpx.TransportError as exc:
                 last_transport_error = exc
                 if attempt + 1 >= self._settings.external_api_retry_attempts:
@@ -172,17 +181,15 @@ class ProductApiClient(ProductSource):
                 await self._sleep(self._retry_delay(attempt, None))
                 continue
 
-            if response.status_code not in RETRYABLE_STATUS_CODES:
-                return self._validate_status(response)
             if attempt + 1 >= self._settings.external_api_retry_attempts:
-                if response.status_code == 429:
+                if retry_status == 429:
                     raise ProductSourceRateLimitError(
                         "A API externa manteve o rate limit após os retries."
                     )
                 raise ProductSourceUnavailableError(
-                    f"A API externa permaneceu indisponível ({response.status_code})."
+                    f"A API externa permaneceu indisponível ({retry_status})."
                 )
-            await self._sleep(self._retry_delay(attempt, response))
+            await self._sleep(retry_delay)
 
         raise ProductSourceUnavailableError(
             "Não foi possível conectar à API externa após os retries."
@@ -225,6 +232,7 @@ class ProductApiClient(ProductSource):
         settings = self._settings
         headers = {
             "Accept": "application/json",
+            "Accept-Encoding": "identity",
             "User-Agent": f"{settings.app_name}/catalog-ingestion",
         }
         if correlation_id:
@@ -275,6 +283,38 @@ class ProductApiClient(ProductSource):
             return response.json()
         except ValueError as exc:
             raise InvalidProductSourcePayloadError("A API externa retornou JSON inválido.") from exc
+
+    async def _read_bounded_response(self, response: httpx.Response) -> httpx.Response:
+        maximum = self._settings.external_api_max_response_bytes
+        content_encoding = response.headers.get("content-encoding", "identity").lower()
+        if content_encoding not in {"", "identity"}:
+            raise InvalidProductSourcePayloadError(
+                "A API externa enviou uma resposta comprimida fora do contrato configurado."
+            )
+        content_length = response.headers.get("content-length")
+        if content_length is not None:
+            try:
+                if int(content_length) > maximum:
+                    raise InvalidProductSourcePayloadError(
+                        "A resposta da API externa excedeu o limite de bytes configurado."
+                    )
+            except ValueError:
+                pass
+
+        content = bytearray()
+        async for chunk in response.aiter_bytes():
+            if len(content) + len(chunk) > maximum:
+                raise InvalidProductSourcePayloadError(
+                    "A resposta da API externa excedeu o limite de bytes configurado."
+                )
+            content.extend(chunk)
+        return httpx.Response(
+            status_code=response.status_code,
+            headers=response.headers,
+            content=bytes(content),
+            request=response.request,
+            extensions=dict(response.extensions),
+        )
 
     def _parse_envelope(self, payload: object) -> ExternalProductPageEnvelope:
         if isinstance(payload, list):
@@ -370,7 +410,7 @@ class ProductApiClient(ProductSource):
             raise ProductSourceAuthenticationError(
                 "A API externa rejeitou as credenciais configuradas."
             )
-        if response.status_code >= 400:
+        if not response.is_success:
             raise ProductSourceResponseError(response.status_code)
         return response
 

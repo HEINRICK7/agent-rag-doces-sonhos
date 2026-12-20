@@ -41,7 +41,6 @@ def fingerprint_product(product: Product) -> str:
                 "source_url": image.source_url,
                 "position": image.position,
                 "is_primary": image.is_primary,
-                "storage_key": image.storage_key,
             }
             for image in product.images
         ],
