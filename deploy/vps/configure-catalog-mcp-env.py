@@ -12,6 +12,7 @@ ENV_PATH = Path("/etc/agent-rag-doces-sonhos/catalog-mcp.env")
 PUBLIC_HOST = "api.doces-sonhos.otimizanegocio.com"
 CONFIG = {
     "APP_ENV": "production",
+    "DOCS_ENABLED": "false",
     "EXTERNAL_API_DOCKER_BASE_URL": "http://host.docker.internal:4000",
     "EXTERNAL_API_AUTH_MODE": "none",
     "EXTERNAL_API_PAGINATION_MODE": "none",
