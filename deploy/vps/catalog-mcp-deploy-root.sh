@@ -32,7 +32,7 @@ if [[ "${CATALOG_MCP_DEPLOY_SOURCE_SHA:-}" != "$sha" ]]; then
   git -C "$repo" checkout --force --detach "$sha"
 
   echo "Running deployment source from main commit $sha."
-  CATALOG_MCP_DEPLOY_SOURCE_SHA="$sha" exec "$repo/deploy/vps/catalog-mcp-deploy-root.sh" "$sha"
+  CATALOG_MCP_DEPLOY_SOURCE_SHA="$sha" exec /usr/bin/bash "$repo/deploy/vps/catalog-mcp-deploy-root.sh" "$sha"
 fi
 
 if [[ ! -f "$env_file" ]]; then
