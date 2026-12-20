@@ -86,7 +86,7 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
-"${compose[@]}" exec -T catalog-mcp python scripts/check_catalog_source.py
+"${compose[@]}" exec -T catalog-mcp python -m scripts.check_catalog_source
 
 nginx_file="$(readlink -f "$nginx_link")"
 if [[ ! -f "$nginx_file" ]]; then
